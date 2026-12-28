@@ -1,0 +1,67 @@
+# Decisions, references and release checklist
+
+## Implementation decisions
+
+| Decision | Repository reality |
+| --- | --- |
+| Analyzer is reusable | Installable `sela==0.1.0` plus CLI; worker imports it |
+| DSP is confidence-aware | Nullable BPM/key, explicit warnings, no forced certainty |
+| Sonic retrieval is model-based | CLAP 512D with identity-isolated Convex vector index |
+| Humming is a separate task | pYIN query versus harmonic-chroma subsequence alignment |
+| Convex owns application state | Audio/analysis records, ownership, visibility, indexes and attempts |
+| R2 owns sample binaries | Original audio and waveform objects; profile pictures are an exception in Convex storage |
+| Ingestion is callback-driven | Wrapped mutation triggers, singleton active attempt, durable worker result delivery |
+| Temporary queries are not publications | Explore/Hum input cleanup; My Library explicitly submits public content |
+| Home is card-based | Scrollable grid, FlipCard, icons and playback; no active coordinate map |
+| Typesense is not connected | Retained scaffold, not the live search backend |
+| Commercial features are proposals | No checkout, entitlements, marketplace or paid API |
+
+## Source map for maintainers
+
+Paths are relative to the repository root, not documentation-site routes.
+
+| Topic | Primary source |
+| --- | --- |
+| DSP/config/models | `analyzer/src/sela/{features,config,models,pipeline,media}.py` |
+| CLAP/melody | `analyzer/src/sela/{embeddings,melody}.py` |
+| Worker API/durability | `worker/{app,config,storage,jobs}.py` |
+| State and storage schema | `client/convex/schema.ts` |
+| Trigger wrappers | `client/convex/functions.ts` |
+| Ingestion and callback | `client/convex/{ingestion,ingestionActions,analysisPipeline,analysisDispatch,http}.ts` |
+| Search and index maintenance | `client/convex/{search,embedding,melody,embeddingBackfill,library}.ts` |
+| Query orchestration | `client/src/lib/{analyzer-server,hum}.ts`, `client/src/app/api/`, and Convex `melodyJobs.ts` / `melodyJobActions.ts` for live melody jobs |
+| Client presentation | `client/src/components/` and `client/src/app/(main)/` |
+| Import/backfill/configuration | `client/scripts/` |
+| Container/tunnel launch | `worker/start.sh`, `cloudflare/start.sh`, `scripts/start-worker-and-tunnel.sh` |
+
+When code changes, update the relevant page and verification steps. Do not convert a roadmap checkbox into a shipped claim without checking all integration boundaries.
+
+## Deployment checklist
+
+- [ ] Required Convex auth/R2 environment values exist in the correct deployment.
+- [ ] Next server-only credentials match the intended worker and ingestion secret.
+- [ ] Public HTTPS worker URL resolves; its Docker origin is reachable.
+- [ ] Worker health confirms embeddings, melody version and callback jobs.
+- [ ] Callback URL points to the same deployment's HTTP site.
+- [ ] Public ready samples have compatible vector and melody indexes.
+- [ ] Upload → callback → public playback/download works on rights-cleared audio.
+- [ ] Temporary searches are not published and cleanup is verified.
+- [ ] Deletion, callback replay and worker restart do not resurrect files.
+- [ ] Session-loading, microphone permission, keyboard and Safari behavior are checked.
+- [ ] Actual listening/latency results, rights review and cost limits are recorded.
+- [ ] Rollback and operator recovery are documented for the deployed version.
+
+This is an operator checklist, not a claim that these checks have already passed in production. Ingestion manifests and verification scripts are evidence for their particular batches, not a permanent live corpus count.
+
+## Primary references
+
+- [librosa documentation](https://librosa.org/doc/0.11.0/index.html): feature extraction.
+- [pYIN](https://librosa.org/doc/0.11.0/generated/librosa.pyin.html), [CQT chroma](https://librosa.org/doc/0.11.0/generated/librosa.feature.chroma_cqt.html), [DTW](https://librosa.org/doc/0.11.0/generated/librosa.sequence.dtw.html): melody baseline building blocks.
+- [LAION CLAP](https://github.com/LAION-AI/CLAP): implemented sonic embedding provider.
+- [Convex vector search](https://docs.convex.dev/search/vector-search) and [helper triggers](https://stack.convex.dev/triggers): application retrieval and mutation hooks.
+- [Convex Auth](https://labs.convex.dev/auth): authentication library.
+- [Cloudflare R2](https://developers.cloudflare.com/r2/): object storage and S3 API.
+- [Creative Commons FAQ](https://creativecommons.org/faq/): rights-review context; verify the exact work/license and intended use.
+- [Google hum-to-search research](https://research.google/blog/the-machine-learning-behind-hum-to-search/): a different trained approach, not an implemented Sela dependency.
+
+External service policies and pricing change. Recheck official sources before launch or financial commitments.

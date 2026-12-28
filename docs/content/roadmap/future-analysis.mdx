@@ -1,0 +1,85 @@
+# Future improvements
+
+Everything on this page is proposed work, not a claim that the capability is shipped. Prioritize measured retrieval value and safe operation before increasing corpus size or adding another visualization.
+
+## Current foundation
+
+Already implemented: core musical/acoustic analysis, CLAP vectors, versioned melody sequences, Convex retrieval, temporary search uploads, public My Library submission/deletion, Google auth, profile editing and serial callback ingestion.
+
+The dedicated hum baseline exists; **trained hum-to-polyphonic recognition and measured recognition quality do not**. Typesense integration and map projection are not prerequisites for the current product.
+
+## Priority 0 — establish a safe, useful release
+
+| Improvement | Why it matters | Acceptance evidence |
+| --- | --- | --- |
+| Rights-cleared sample/loop corpus | FMA excerpts are not a universal commercial sample catalog | Recorded permissions/license conditions, attribution and approved product use |
+| Sonic and real-humming benchmark | Synthetic wiring checks do not measure usefulness | Fixed labeled queries, top-k relevance/rank, false positives and latency |
+| Complete rollout verification | Code presence does not prove deployed index coverage | Per-deployment ingestion, vector and melody verification |
+| Quotas and abuse controls | One public-facing CPU worker can be exhausted | Authenticated per-user limits, bounded cost and tested overload behavior |
+| Privacy/moderation foundation | Public uploads and voice queries need accountable handling | Published policies, reporting/takedown flow, deletion/retention verification |
+| Image/storage ownership audit | MIME/size validation is not complete upload provenance | Ownership-bound image adoption, replacement cleanup and access review |
+
+Do not use “royalty-free,” “recognizes any song” or “unlimited analysis” as launch claims without the corresponding rights, quality and capacity evidence.
+
+## Priority 1 — better discovery and humming
+
+### Segment-level sonic embeddings
+
+Replace the single deterministic ten-second crop with versioned overlapping segments and timestamps. Aggregate/rerank at asset level and start playback at a relevant segment. Benchmark gains against added storage, inference and retrieval cost. Sonic timestamps are not implemented merely because melody timestamps exist.
+
+### Stronger melody retrieval
+
+Evaluate predominant-melody extraction or a licensed learned hum-to-mix model against the current harmonic-chroma baseline. Include accompaniment-heavy tracks, varied voices, key/tempo changes and phrases absent from the corpus.
+
+Add calibrated no-match behavior and clearer query-quality feedback. Do not choose a confidence threshold from a few synthetic examples or disguise a raw distance as a probability.
+
+For larger catalogs, introduce candidate generation before alignment, and measure shortlist recall against exhaustive retrieval. Keep model/extractor namespaces separate and preserve passage timestamps.
+
+### Product feedback and useful collections
+
+Add explicit “useful/not useful” feedback, account-synced collections and persistent shareable sample/search links. Current local bookmarks should migrate without losing user intent. Public permalinks/creator pack pages would also support promotion, but do not exist yet.
+
+Reranking by BPM, harmony or instrumentation should be evaluated independently; arbitrary blends of unrelated score scales can make relevance worse.
+
+## Priority 2 — operational maturity
+
+- Separate interactive and ingestion capacity with fair scheduling; preserve durable admission, idempotency and restart semantics when moving beyond one worker.
+- Add paginated own-upload/sample lists instead of the current bounded My Library lists.
+- Record cost/latency/failure/cleanup metrics and alert on stuck delivery or paused controllers.
+- Add safe operator reconciliation for stalled jobs; never free an active slot based only on an ambiguous network timeout.
+- Introduce immutable analysis history or staged replacement pointers for rollback.
+- Pin reproducible environments/images and record dependency/configuration provenance with evaluations.
+- Evaluate encoded previews, non-destructive loudness gain and cache policy without altering originals.
+- Add account export/deletion, orphan-artifact reconciliation and tested backup restoration.
+
+Do not scale by duplicating the existing SQLite job-volume owner or adding Uvicorn processes to the current single-controller design.
+
+## Priority 3 — new analysis capabilities
+
+Potential additions after evaluation:
+
+- Downbeats, meter, swing and tempo stability.
+- Phrase/section segmentation and loop-boundary validation.
+- Chord events, predominant pitch contours and optional MIDI transcription.
+- Stem separation and stem-specific embeddings.
+- Fingerprint-based duplicate detection; optional local fpcalc output is already available, but duplicate enforcement is not.
+- Text-to-audio retrieval using a compatible licensed model.
+- Transition scoring, beat/phrase alignment and optional time/pitch transformation.
+- Corpus-relative visual normalization, BPM/key maps and persistent versioned PCA/UMAP projections. The separate `/embeddings` viewer already computes transient 2D/3D PCA.
+
+Similarity, identity and transition compatibility are different tasks. A sound can be similar yet transition badly; a matching fingerprint is not a perceptual neighbor.
+
+## Commercial capabilities are a separate workstream
+
+Private libraries, paid quotas, subscriptions, creator payouts, team spaces, API billing and DAW plugins are absent. Implement entitlement enforcement and rights controls before selling them. See [revenue options](/business/revenue).
+
+## Suggested delivery order
+
+1. Verify deployed corpus/index coverage and establish listening baselines.
+2. Recruit a small producer cohort using a rights-cleared demo collection.
+3. Improve the weakest measured retrieval/latency failure.
+4. Add safe quotas, reporting and account/storage lifecycle controls.
+5. Test willingness to pay for one concrete workflow.
+6. Build only the validated paid capability, then widen promotion.
+
+This is a proposed sequence, not a promised release calendar.

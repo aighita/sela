@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="900" viewBox="0 0 720 900">
+  <rect width="720" height="900" fill="#eeedf8"/>
+  <circle cx="700" cy="650" r="340" fill="#e1dff1"/>
+  <text x="62" y="92" font-family="Arial,sans-serif" font-size="18" letter-spacing="4" fill="#766a97">03 / LISTEN</text>
+  <g transform="translate(360 430)">
+    <circle cx="8" cy="22" r="252" fill="#9e94b5" opacity=".23"/>
+    <circle r="250" fill="#302940"/>
+    <g fill="none" stroke="#655976" stroke-width="2"><circle r="226"/><circle r="209"/><circle r="192"/><circle r="175"/><circle r="158"/><circle r="141"/><circle r="124"/></g>
+    <path d="M-235-85A250 250 0 0 1-85-235M85 235A250 250 0 0 1 235 85" fill="none" stroke="#887a9d" stroke-width="35" opacity=".2"/>
+    <circle r="94" fill="#beb0e0"/>
+    <text x="0" y="-12" font-family="Arial,sans-serif" font-size="24" text-anchor="middle" fill="#302940">sela.</text>
+    <circle r="10" fill="#eeedf8"/>
+    <text x="0" y="43" font-family="Arial,sans-serif" font-size="11" letter-spacing="3" text-anchor="middle" fill="#514363">SIDE A</text>
+  </g>
+  <text x="62" y="814" font-family="Arial,sans-serif" font-size="67" font-weight="700" letter-spacing="-3" fill="#302940">Trust your ears.</text>
+  <text x="64" y="850" font-family="Arial,sans-serif" font-size="18" fill="#766a97">THE NEXT DISCOVERY IS A LISTEN AWAY.</text>
+</svg>

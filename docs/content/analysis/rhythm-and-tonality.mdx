@@ -1,0 +1,51 @@
+# Rhythm and tonality
+
+These are confidence-aware DSP heuristics in `analyzer/src/sela/features.py`, not trained musical transcription models. Unknown results remain null rather than being forced into a key or tempo.
+
+## Rhythm
+
+The analyzer computes an onset-strength envelope and onset detections with librosa at a 512-sample hop. It retains onset count and onsets per second even when a stable BPM cannot be established.
+
+For sufficient activity, `beat_track` provides tempo and beat frames. Confidence combines onset-envelope autocorrelation, beat-interval consistency and available beat count. The default acceptance threshold is 0.2.
+
+The stored fields are:
+
+- `bpm`: floating-point estimate, or null below the confidence threshold.
+- `mapBpm`: separate half/double-time normalization into 70–180 BPM.
+- `confidence`: heuristic strength, not a probability.
+- `beats`: timestamps in seconds within the decoded duration.
+- `candidates`: primary, half-time and double-time values where the alternatives fall within 30–300 BPM, with autocorrelation strengths.
+- `onsetCount` and `onsetRate`.
+
+Low confidence adds `LOW_BPM_CONFIDENCE`. Competitive half/double alternatives add `BPM_HALF_DOUBLE_AMBIGUITY`. A null BPM does not necessarily imply an empty beat/candidate list.
+
+`mapBpm` is currently supplied by the analyzer contract for display compatibility. It is not a more accurate estimate and does not determine card position.
+
+## Key and mode
+
+The tonal heuristic:
+
+1. Rejects very short, near-silent or spectrally flat material.
+2. Builds a 4096-point STFT and separates harmonic energy.
+3. Estimates tuning and computes a global twelve-bin chroma distribution.
+4. Correlates it with rotated Krumhansl–Kessler major/minor profiles.
+5. Combines best correlation, runner-up separation and harmonic-energy support.
+
+Default key confidence must reach 0.3. Weak harmonic energy and fewer than three sufficiently active pitch classes can also leave the result unknown.
+
+Accepted results retain `key`, integer `pitchClass`, `mode`, `confidence`, `tuningHz`, `isTonal` and `chromaMean`. Uncertain results use null key/mode/pitch class and `isTonal=false`; a chroma summary or confidence may still be available.
+
+| Pitch class | Name | Pitch class | Name |
+| --- | --- | --- | --- |
+| 0 | C | 6 | F# |
+| 1 | C# | 7 | G |
+| 2 | D | 8 | G# |
+| 3 | D# | 9 | A |
+| 4 | E | 10 | A# |
+| 5 | F | 11 | B |
+
+Warnings include `LOW_KEY_CONFIDENCE` and `ATONAL_OR_AMBIGUOUS`. Drum-only, noisy, sparse or modulating clips can legitimately have no key.
+
+## What these features do not provide
+
+There are no downbeats, meter estimates, chord events, note transcription, phrase boundaries or transition compatibility scores. Whole-track `chromaMean` discards note order and is **not** the representation used to match hummed phrases. See [melody search](/platform/melody-search).

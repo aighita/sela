@@ -1,0 +1,14 @@
+{
+  "components": {
+    "numpy": {"license": "BSD-3-Clause", "productionAllowed": true},
+    "scipy": {"license": "BSD-3-Clause", "productionAllowed": true},
+    "librosa": {"version": "0.11.0", "license": "ISC", "productionAllowed": true},
+    "soundfile": {"license": "BSD-3-Clause", "productionAllowed": true},
+    "pydantic": {"license": "MIT", "productionAllowed": true},
+    "ffmpeg": {"license": "LGPL-2.1-or-later / GPL depending on build", "productionAllowed": "review exact installed build"},
+    "chromaprint": {"license": "LGPL-2.1-or-later", "optional": true, "productionAllowed": "review exact installed build"},
+    "laion-clap": {"license": "CC0-1.0 (repository)", "optional": true, "productionAllowed": "review checkpoint terms and transitive dependencies"},
+    "clap-checkpoint": {"license": "checkpoint-specific", "optional": true, "productionAllowed": "pending review", "identity": "SHA-256 persisted per result"}
+  },
+  "note": "Direct dependencies only. Review the complete resolved environment and exact model checkpoint before deployment; this registry is not a release approval."
+}

@@ -1,0 +1,53 @@
+# Lifecycle, privacy and governance
+
+## Ownership and publication
+
+Google identity is resolved through Convex Auth. Ownership is derived server-side, not accepted as a browser-supplied user ID.
+
+My Library uploads start private. The user confirms public sharing before submission. Successful analysis automatically changes the file to ready/public and indexes it. There is no implemented paid/private-library entitlement or post-analysis review step.
+
+Explore and Hum search uploads remain temporary and owner-bound. Their results search public ready assets; their query recordings are not published or inserted into the public search indexes.
+
+Public cards expose the uploader's display name/avatar, not email. Profile images live in Convex storage, whereas sample audio lives in R2.
+
+## Deleting a sample
+
+Owners can delete their own `samples/` uploads through My Library. The mutation checks authentication, owner ID and object-key scope. It removes the canonical analysis, embedding projection and file row, and schedules/requests R2 original/waveform cleanup through the component. Analysis triggers remove the melody projection.
+
+Deleting an active upload does not prematurely free the singleton analysis slot. A later callback cannot resurrect the sample and cleans up late artifacts. An additional delayed sweep covers signed uploads that finish after deletion.
+
+The UI treats deletion as permanent. Physical R2 cleanup can be asynchronous/retried. Device-local saved IDs may remain internally but deleted samples are filtered out when resolved. There is no account-wide deletion/export workflow yet.
+
+## Query retention
+
+Search-only and microphone objects have immediate best-effort cleanup plus a 20-minute scheduled backup. A cleanup failure is surfaced as pending rather than falsely claiming instant deletion.
+
+Do not log recording bytes, signed URLs, API keys or callback capabilities. This implementation does not establish a complete published retention policy for service backups/logs; define and validate one before public launch.
+
+## Versions and reprocessing
+
+Canonical analysis rows currently get replaced or patched; prior complete versions are not automatically archived. Separate namespaces prevent incompatible CLAP vectors and melody extractor versions from being compared.
+
+Embedding/melody backfills skip compatible records, use current readiness/analysis identity checks, and refuse to restore changed or deleted samples. The old analyzed-FMA importer preserves a later embedding/melody backfill when its incoming fields are null/missing.
+
+Before changing an algorithm/model, evaluate a fixed corpus, record the model/preprocessing identity, plan rollback and verify index coverage. Side-by-side immutable version history remains future work.
+
+## Audio, code and model rights are separate
+
+A track license label is metadata, not an automated rights decision. FMA metadata completeness checks prevent silent missing attribution, but do not determine whether hosting, commercial discovery, downloads or reuse in a new composition are permitted.
+
+Before launch or monetization:
+
+- Review the exact source recording and applicable license/permissions.
+- Keep creator, source URL, license identifier/link and provenance.
+- Determine whether commercial use, redistribution and adaptation are allowed for the intended workflow.
+- Review software/build licenses separately from model/checkpoint terms.
+- Establish uploader terms, reporting, takedown and moderation processes.
+
+The current user-sharing checkbox does not create a standardized royalty-free license, prove ownership or grant rights beyond the uploader's actual authority. Do not advertise the whole corpus as royalty-free.
+
+Creative Commons explains differing attribution, NonCommercial and adaptation conditions in its [official FAQ](https://creativecommons.org/faq/). This is a launch-review checklist, not legal advice.
+
+## Hardening still needed
+
+There is no complete moderation console, rights-policy engine, global quota system, audit trail or verified privacy/retention program. Profile images are authenticated and MIME/size checked, but upload provenance/ownership and orphan replacement cleanup need a dedicated security review. A light UI and Google sign-in are not evidence of production security completeness.

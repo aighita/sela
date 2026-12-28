@@ -1,0 +1,65 @@
+# Features and embeddings
+
+## Acoustic descriptors
+
+The core pipeline emits:
+
+| Group | Measurements |
+| --- | --- |
+| Dynamics | Integrated LUFS, loudness range, mean/peak frame RMS, source peak-to-RMS crest factor |
+| Spectrum | Spectral centroid mean/std, bandwidth mean, rolloff mean, zero-crossing-rate mean |
+| Activity | Onset count/rate and beat timestamps |
+| Visualization artifact | Mono waveform peaks, 256 points by default |
+
+Loudness uses FFmpeg's EBU R128 filter, not pyloudnorm. Very short/near-silent input can have null loudness values. Spectral descriptors summarize sound; brightness is not a genre, quality or popularity label.
+
+`quality.overallConfidence` is the mean of rhythm and tonal confidence. It does not assess embedding relevance or certify the audio's quality.
+
+## Implemented embedding provider
+
+The only implemented model adapter is CPU, non-fusion LAION CLAP HTSAT-tiny:
+
+- Model identifier: `laion/clap-htsat-tiny`.
+- Dimensions: 512.
+- Model version: SHA-256 of the operator-selected checkpoint.
+- Output: finite, nonzero vector normalized to unit L2 norm.
+- Pooling/preprocessing identity: `clap-src1fd4c37:mono48k-s16le:local-seed0-rand10s-repeatpad:v2`.
+
+The provider protocol exposes model identity, dimensions, pooling and `embed_audio(path)`. MERT, MuQ and text embedding adapters are not implemented.
+
+The adapter converts to mono 48 kHz PCM16. Inputs longer than ten seconds use a deterministic seeded ten-second crop; shorter inputs follow the provider's padding behavior. This is one vector per asset, not sliding-window coverage of the full recording.
+
+The model loads once per worker process, stays in eval/inference mode, and has serialized access to deterministic random-state handling. Startup performs actual eleven-second-input inference before advertising embedding readiness.
+
+## Dependency and checkpoint handling
+
+Core `sela` can run without CLAP. The `clap` extra installs the upstream source at immutable revision `1fd4c37df5ffbfcfbad5415c170bc66cf94c9994`, avoiding the incompatible NumPy pin in the published 1.1.6 wheel.
+
+Docker constrains NumPy to 1.26.4 and uses matched CPU torch/torchaudio 2.11.0 and torchvision 0.26.0. See `worker/constraints-embeddings.txt`. Core dependency ranges are not a complete reproducibility lock.
+
+`scripts/prepare-clap.py` retrieves the selected checkpoint, verifies its expected SHA-256 and refuses to overwrite an existing file. Trusted model checkpoints are a different security boundary from user media. Initial model/tokenizer loading can still require outbound access.
+
+## Storage and retrieval
+
+Convex stores the canonical vector in `analysis.embedding` and its search projection in `audioEmbeddings`. Namespace identity includes model, checkpoint hash, dimensions and pooling. Different namespaces are never compared.
+
+`search.similar` uses Convex vector search over the full matching namespace, then hydrates ready public samples. Selected-sample lookup can be public; uploaded-audio queries require authentication. There is no BPM/key-weighted or feature-only fallback.
+
+The score is raw cosine similarity, not a percentage or calibrated match probability. Cards use fixed display bands:
+
+| Raw score | Badge |
+| --- | --- |
+| Below 0.30 | Muted gray |
+| 0.30–0.49… | Lime |
+| 0.50–0.69… | Green |
+| 0.70 and above | Emerald |
+
+Color does not change ranking or represent a measured quality threshold.
+
+## Failure and coverage
+
+The local analyzer can return null embedding with `EMBEDDING_FAILED`. The configured CLAP worker and publication flow require a valid embedding and reject embedding failure; they do not silently publish feature-only search entries.
+
+Existing samples need a compatible index backfill after model/preprocessing changes. One ten-second crop can miss the desired portion of an FMA excerpt. Human listening evaluation remains required before claiming retrieval quality.
+
+[CLAP source](https://github.com/LAION-AI/CLAP) and [Convex vector search](https://docs.convex.dev/search/vector-search) describe the underlying systems; they are not Sela benchmark results.

@@ -1,0 +1,45 @@
+# Input and preprocessing
+
+The implementation lives in `analyzer/src/sela/media.py`, `config.py` and `pipeline.py`. FFprobe inspects media; FFmpeg is the decoding boundary. Filenames and browser MIME types do not establish that an upload contains valid audio.
+
+## Supported formats and limits
+
+Supported extensions are WAV, FLAC, MP3, AAC, M4A, OGG and OPUS. Actual decoding depends on the installed FFmpeg build.
+
+| Boundary | Current limit |
+| --- | --- |
+| Core analyzer / worker defaults | 250,000,000 input bytes; 600 seconds; up to 8 channels |
+| Browser audio upload APIs | 25 × 1024 × 1024 bytes |
+| Hum API | 4 MiB; canonical mono PCM16 WAV; 8–96 kHz; 0.5–30.1 seconds |
+| Hum melody UI | At least 3 seconds; recording stops at 30 seconds |
+| Decoded core representation | 512,000,000 bytes by default |
+| External analyzer command | 180-second timeout by default |
+
+`AnalyzerConfig.min_duration_seconds=1` is a warning threshold, not a universal rejection threshold. Very short valid core inputs can produce unknown BPM/key. Melody queries have their own voiced-note requirements.
+
+Worker settings can override size and duration defaults. The browser APIs and Convex publication validation retain their own limits; changing one layer does not automatically change the others.
+
+## Inspection and decoding
+
+FFprobe supplies container, codec, sample rate, channels, bitrate when available and positive duration. Reject missing/corrupt audio, unsupported extensions, oversized input, excessive duration/channel count and decoded-size violations.
+
+The pipeline decodes into a temporary float32 WAV at 44.1 kHz while retaining the channel layout. Blockwise reading computes source peak/RMS and a mono signal for MIR. Nonfinite decoded samples are rejected. The original file is never rewritten.
+
+The decoded duration is checked again; a metadata discrepancy or FFmpeg warning may produce `DECODING_WARNING`.
+
+## Different representations for different jobs
+
+| Module | Representation |
+| --- | --- |
+| Rhythm, tonal, spectral and waveform features | Mono float32 at the configured MIR rate, default 44.1 kHz |
+| Integrated loudness and loudness range | Decoded WAV retaining original channel structure |
+| CLAP | Adapter-owned mono 48 kHz PCM16 conversion and deterministic crop |
+| Melody search | Mono resampled to 22.05 kHz; 250 ms pitch-class frames |
+
+A single universal model input is not assumed. CLAP preprocessing belongs to the embedding adapter, not the UI.
+
+## Safety and cleanup
+
+Commands use argument arrays rather than shell interpolation. Temporary paths use validated extensions, never untrusted object keys. Worker downloads and decoded files are removed when a request/job exits. Local outputs cannot overwrite the input file or collide with the waveform output.
+
+Microphone and Explore search uploads also have remote cleanup: immediate deletion is attempted after processing, with a scheduled 20-minute backup. Cleanup can be delayed by service failure; it is not an absolute deletion deadline.

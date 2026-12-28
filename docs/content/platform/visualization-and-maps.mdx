@@ -1,0 +1,44 @@
+# Client and exploration
+
+## Routes
+
+| Route | Current behavior |
+| --- | --- |
+| `/` | Explore public FMA/community samples; similarity browsing and saved view |
+| `/hum` | Microphone melody search or sonic-similarity query |
+| `/embeddings` | Interactive 2D/3D PCA projection of the public audio embedding index |
+| `/library` | Your samples / Saved sounds tabs; public submission, processing status and owner-authorized deletion |
+| `/profile` | One account card with inline name/avatar editing and Google password-management link |
+| `/about` | Product explanation, with FlexCarousel |
+| `/auth?mode=signin` | Google authentication, sign-in wording |
+| `/auth?mode=signup` | Same authentication screen with sign-up wording and animated transition |
+
+Legacy signin/signup pages redirect into the unified auth flow. Sign-in and sign-up are not independent password-registration systems.
+
+`AppShell` is mounted once in `src/app/(main)/layout.tsx`, not inside each page or loading fallback. Auth pages have their own layout experience and PatternWaves background. Session-dependent controls render loading/empty states until authentication resolves and transition with Motion.
+
+## Cards and playback
+
+The shipped Explore layout is a responsive, scrollable CSS grid of cards, not a plotted universe or a masonry component. More items load through an intersection observer; there are no numbered pagination controls.
+
+Cards use Lucide category icons, metadata, source/license attribution where available and uploader avatars for community samples. Clicking flips the card and starts the original recording. The reverse contains play/pause, seek, loop and volume controls plus a Web Audio waveform. Starting another sample pauses the previous player.
+
+Explore exposes download and device-local save controls. Similarity labels have fixed gray/lime/green/emerald score bands on both card faces. They are raw similarity values, not match percentages.
+
+The “Find similar sounds” upload control shares a row with Explore/Saved tabs. Uploads there search only; publishing belongs in My Library.
+
+## Account and library behavior
+
+The signed-in header shows the user's avatar/name rather than a separate Profile navigation item. Account editing accepts a trimmed 1–80-character name and JPG/PNG/WebP avatars up to 2 MiB.
+
+My Library has Your samples and Saved sounds tabs. Ready samples and pending/failed submissions share the Your samples grid without a second uploads section. Those queries are still bounded and do not yet have complete pagination. Public ready user samples also appear in Explore. A confirmation dialog precedes owner-authorized deletion.
+
+Profile uses one avatar/name presentation: Edit profile replaces the displayed name with an input and enables the same avatar's camera button. Save and Cancel return to view mode. Saved samples are no longer displayed on Profile. Since authentication is Google-only, Change password on Google opens Google's password settings; there is no local Sela password to edit.
+
+Saved IDs live in `localStorage` under `sela.saved-samples.v1`; blocked storage falls back to in-memory state. Legacy mock IDs are filtered, and the displayed saved count comes from resolvable real samples. Saved lookup is bounded to 256 IDs. Saves are not account-synced collections.
+
+## What happened to the map designs?
+
+BPM × key maps and slats are earlier concepts, not the current home page. The analyzer supplies canonical features, not screen positions. A separate [embedding-space route](/platform/embedding-space) now projects real vectors into interactive dots with PCA.
+
+The PCA viewer computes display-only coordinates in a browser worker; it does not write positions to the analyzer or database. A persistent navigable map with stable saved coordinates still needs projection versioning and product validation. A 512D embedding is not a 2D coordinate.

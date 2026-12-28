@@ -1,0 +1,5 @@
+# Run pip from the repository root; installs the local sela distribution.
+./analyzer[clap]
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+boto3>=1.36,<2

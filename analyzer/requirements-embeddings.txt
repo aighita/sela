@@ -1,0 +1,6 @@
+# Optional, heavy dependency set. Install in the same venv only when using CLAP.
+-r requirements.txt
+laion-clap @ https://github.com/LAION-AI/CLAP/archive/1fd4c37df5ffbfcfbad5415c170bc66cf94c9994.tar.gz
+# CLAP currently requires NumPy 1.x and the Transformers 4 API.
+numpy>=1.26,<2
+transformers>=4.51.3,<5

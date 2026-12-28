@@ -1,0 +1,68 @@
+# Verification and delivery
+
+Treat implementation checks, deployment verification and listening quality as separate acceptance gates. Passing a type check does not prove a model returns musically useful neighbors.
+
+## Repository checks
+
+```sh
+# From client/
+bun run typecheck
+bun run lint
+bun run test:convex
+
+# From docs/
+bun run build
+
+# From the repository root, after installing the relevant venv dependencies:
+analyzer/.venv/bin/python -m unittest discover -s analyzer/tests -v
+worker/.venv/bin/python -m unittest discover -s worker/tests -v
+```
+
+The worker test environment additionally needs `worker/requirements-dev.txt` installed into its virtual environment. Full audio-format checks require an FFmpeg build with the tested codecs; an unavailable OGG encoder is an environment failure, not proof of working OGG coverage.
+
+Existing checks cover core heuristics, schema/normalization, artifacts, limits, HTTP authorization, temporary cleanup and storage errors. Targeted offline checks have also exercised index namespace isolation, private/deleted filtering, trigger publication, replay handling, backfill races and synthetic melody alignment. Not every one-off verification is a committed test file.
+
+Do not publish historical test counts as a permanent release guarantee. Run the applicable checks for the exact checkout and record failures.
+
+## Runtime smoke check
+
+1. Check worker health for the selected engine and `jobs.enabled` when using callbacks.
+2. Verify Google sign-in and session resolution on the configured site origin.
+3. Upload a rights-cleared short sample through My Library.
+4. Observe uploaded → analyzing → ready, then find/play/download it in Explore.
+5. Search with an Explore upload; confirm no public sample was created and remote cleanup occurred.
+6. Try both Hum modes, an invalid/silent take and a worker-busy scenario.
+7. Delete the owned sample; confirm it disappears from public retrieval and its indexes/artifacts are cleaned up.
+8. Retry a callback/restart scenario without creating duplicate publication or advancing the wrong job.
+
+Confirm audio seek/range behavior and microphone permissions in Safari as well as another supported browser. Test narrow screens, keyboard controls, session-loading states and reduced-motion behavior.
+
+## Corpus verification
+
+```sh
+# From client/
+bun run library:verify --skip-missing-attribution
+bun run library:embeddings --verify-only
+bun run library:melodies --verify-only
+```
+
+Use `library:ingest --count 800 --wait` to verify the fixed additional batch's ready/vector-indexed status. Its status summary is not a substitute for melody-index verification. Import verification can pass while a later model namespace/backfill remains missing.
+
+## Quality benchmark — still required
+
+Choose a fixed, rights-cleared evaluation set and retain query IDs, labels and model versions:
+
+| Task | Evaluate |
+| --- | --- |
+| Sonic discovery | Top-k instrumentation/timbre relevance, rhythm usefulness, diversity and unrelated matches |
+| Melody search | Real hummed queries against original mixes, correct passage/rank, false positives and no-match behavior |
+| Musical metadata | BPM tolerance, half/double ambiguity, key accuracy and appropriate null results |
+| Operations | Latency distribution, throughput, failure/cleanup rate, memory and restart recovery |
+
+Include noise, silence, drums, one-note drones, transposition, tempo changes, dense mixes and phrases absent from the corpus. Synthetic alignment success is not a human humming benchmark. Do not call an alignment distance a match probability.
+
+## Observability and release gates
+
+The analyzer already logs asset/version/duration/processing seconds, per-module timings and ready status. Convex stores errors and controller pause state; worker logs delivery/inference failures. There is no completed product analytics funnel or latency dashboard.
+
+Before a public release, establish measured search quality, artifact/index coverage, tunnel/worker recovery, rights/privacy review, cost budgets and a rollback procedure. Store evidence per deployment instead of assuming a checked-in feature is active remotely.

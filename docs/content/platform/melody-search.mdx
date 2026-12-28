@@ -1,0 +1,68 @@
+# Hum and sound search
+
+The Hum page has two explicit modes. They do not share a ranking representation.
+
+| Mode | Input and retrieval |
+| --- | --- |
+| Hum a melody — default | Monophonic pitch tracking, harmonic-chroma catalog sequences and subsequence alignment |
+| Match a sound | CLAP embedding and Convex vector retrieval for a recorded sound/loop |
+
+## Recording
+
+VoicePill captures microphone PCM through an AudioWorklet and encodes mono PCM16 WAV. CrystalizedBall reacts to the recorded signal: audio level drives visual expansion/particle movement. The X discards the take; swipe-left cancellation is disabled. Escape, tab departure and component cleanup discard/stop capture according to the recorder lifecycle.
+
+The browser needs microphone permission and a secure context (HTTPS or localhost). Maximum recording duration is 30 seconds. Melody mode asks for at least three seconds, preferably 3–15 seconds of a changing melody without accompaniment.
+
+The authenticated, same-origin `POST /api/hum` validates the WAV header, size, sample rate, duration and minimum energy. Recordings go to private temporary R2 objects and are deleted after processing where possible, with scheduled backup cleanup.
+
+## Melody representation
+
+`sela.melody` uses the version `pyin-query-harmonic-cqt-dtw-v1`.
+
+1. Resample to mono 22.05 kHz.
+2. For a hummed query, pYIN estimates fundamental frequency and voicing over approximately 65–1,046 Hz.
+3. Keep voiced finite estimates with sufficient voicing probability; form soft pitch-class energy.
+4. For catalog audio, harmonic separation followed by CQT chroma preserves time-varying harmonic pitch-class content.
+5. Aggregate to 250 ms frames; L2-normalize and quantize twelve values per frame to 0–255.
+
+The catalog representation is harmonic chroma, **not isolated predominant melody**. It includes accompaniment. No full note transcription, MIDI or learned hum embedding is produced.
+
+Queries need at least eight active frames, at least 35% active-frame coverage and three distinct dominant pitch classes. Silence, noise and held-note examples are rejected rather than sent to CLAP as a fallback.
+
+## Alignment and ranking
+
+The matcher tests all twelve global chromatic transpositions and applies subsequence dynamic time warping with 1:1, 1:2 and 2:1 steps. This preserves note order, ignores octave differences and tolerates local timing variation without arbitrary repeated-note alignment.
+
+For each candidate it returns alignment distance, start/end seconds and transposition semitones. Lower distance is better. Convex paginates the whole compatible public melody index in batches of ten and retains the best twelve candidates. Every subscribed result hydration rechecks public/ready status. Playback begins at the matched passage.
+
+This is an exhaustive baseline suitable for a small library, not a large-scale learned melody index. Batching still bounds payloads and alignment work, but Next.js no longer drives the matching loop.
+
+## Background jobs and live results
+
+In melody mode, `POST /api/hum` uploads the recording, calls `melodyJobs.start` and returns HTTP 202 with a job ID. The browser subscribes to its owner's latest `melodySearches` entry. Jobs continue after navigation/reload; microphone capture itself still stops on departure.
+
+The Workpool component (`melodyWorkpool`, maximum parallelism one) runs one extraction or matching batch per action. It retries idempotent work with backoff, including worker-busy responses. Each checkpoint atomically advances the step, updates the processed count/top twelve alignments and enqueues the next batch. Duplicate/late checkpoints and callbacks cannot advance a cancelled or already-advanced job. Terminal failure retains any partial results.
+
+The UI distinguishes queued/extracting/searching states, shows recordings compared, displays provisional matches immediately and offers Cancel search. Rankings may change until completion; there is no misleading completion percentage because total candidate count is not precomputed. Cancellation prevents subsequent batches and ignores late results; it does not forcibly interrupt an in-flight Python alignment.
+
+Jobs are owner-only, expire after fifteen minutes and are purged after twenty-four hours. Query contours are removed at termination. The original recording is scheduled for cleanup after successful extraction (or cancellation/failure), with the existing twenty-minute backup retained. No recording keys, raw contours, work IDs or worker credentials are exposed through the result subscription.
+
+Deploy/install `@convex-dev/workpool` and configure **Convex's** `ANALYSIS_WORKER_URL` to the publicly reachable HTTPS worker origin, plus `WORKER_API_KEY`. Hosted actions cannot call a developer machine's `localhost:8000`. Next.js's local health proxy is not proof that Convex can reach that origin. Ingestion and melody work share Python capacity; Workpool serializes melody tasks, not the separate ingestion coordinator.
+
+“Match a sound” remains the existing synchronous CLAP/vector flow; it is not migrated to melody jobs.
+
+## Worker endpoints and readiness
+
+- `POST /melody/analyze`: object key, filename and query flag; returns melody sequence and duration without CLAP inference.
+- `POST /melody/match`: query sequence and at most 25 candidates; returns ranked passage alignments.
+- `GET /health`: independent `melody.ready` and extractor version after extraction/alignment warmup.
+
+These endpoints use the worker bearer token and shared analysis capacity. The Hum page checks the selected engine through the Next health proxy. “Online” indicates engine readiness, not guaranteed free capacity, catalog coverage or relevant matches.
+
+## Backfill and limitations
+
+New canonical analyses contain melody sequences. An analysis mutation trigger synchronizes `audioMelodies` on insert/update/delete. Existing ready public samples need `bun run library:melodies`; use `--verify-only` to check coverage. Empty unpitched sequences count as completed extraction but are not searchable candidates.
+
+Dense mixes, shared chord progressions, noisy humming, short phrases and large timing drift can give poor matches. Results are candidates, not confirmed song identifications. Synthetic alignment checks establish wiring, not measured FMA recognition accuracy.
+
+See the underlying [pYIN documentation](https://librosa.org/doc/0.11.0/generated/librosa.pyin.html), [CQT chroma](https://librosa.org/doc/0.11.0/generated/librosa.feature.chroma_cqt.html) and [subsequence DTW](https://librosa.org/doc/0.11.0/generated/librosa.sequence.dtw.html). Google's [hum-to-search research](https://research.google/blog/the-machine-learning-behind-hum-to-search/) describes a separately trained system; Sela does not implement that model.

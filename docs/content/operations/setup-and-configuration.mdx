@@ -1,0 +1,92 @@
+# Setup and configuration
+
+Use Bun for the web projects and a Python virtual environment for Python dependencies. Never commit real environment files, auth private keys, R2 credentials or tunnel tokens.
+
+## Environment boundaries
+
+| Location | Variables |
+| --- | --- |
+| `client/.env.local` | `NEXT_PUBLIC_CONVEX_URL`; CLI-managed `CONVEX_DEPLOYMENT`; server-only `ANALYSIS_WORKER_URL`, `WORKER_API_KEY`, `ANALYSIS_INGEST_SECRET` |
+| Configuration helper override | `ANALYSIS_PUBLIC_WORKER_URL` — public HTTPS worker origin for Convex, while Next can still use localhost |
+| Convex deployment | `R2_BUCKET`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `SITE_URL`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `JWT_PRIVATE_KEY`, `JWKS` |
+| Convex callback integration | `ANALYSIS_WORKER_URL`, `WORKER_API_KEY`, `ANALYSIS_INGEST_SECRET` |
+| `worker/.env` | `R2_ENDPOINT_URL`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `WORKER_API_KEY`, `EMBEDDING_PROVIDER`, `CLAP_CHECKPOINT`, `ANALYSIS_CALLBACK_URL` |
+| Worker tuning | `MAX_CONCURRENT_ANALYSES`, `MAX_FILE_BYTES`, `MAX_DURATION_SECONDS`, `R2_CONNECT_TIMEOUT_SECONDS`, `R2_READ_TIMEOUT_SECONDS`, `JOBS_DIRECTORY` |
+| Worker Compose override | `CLAP_MODEL_DIR` — host checkpoint directory |
+| `cloudflare/.env` | `TUNNEL_TOKEN`; Compose also accepts `CLOUDFLARE_TUNNEL_TOKEN` |
+
+The worker and Convex use different endpoint names: `R2_ENDPOINT_URL` versus `R2_ENDPOINT`. Both refer to the account's S3-compatible API endpoint, such as `https://ACCOUNT_ID.r2.cloudflarestorage.com`, not a public file-hosting domain. The bucket name must already exist. Configure appropriate scoped object access in each service; these are server credentials, never `NEXT_PUBLIC_` variables.
+
+`NEXT_PUBLIC_CONVEX_URL` is the `.convex.cloud` URL. The auth callback and analysis webhook use the deployment's `.convex.site` HTTP origin.
+
+## Google authentication
+
+The mounted R2 component is `@convex-dev/r2`; Google auth uses `@convex-dev/auth` with the Google provider.
+
+Create a Google Web OAuth client. Set its client ID/secret in the Convex deployment and register the provider redirect URI:
+
+```text
+https://YOUR_DEPLOYMENT.convex.site/api/auth/callback/google
+```
+
+Set `SITE_URL` to the exact application origin, including the local port during development. Generate the signing pair once:
+
+```sh
+# From client/
+bun run auth:generate-keys
+```
+
+The helper writes `client/.env.auth.generated` with exclusive creation and restrictive permissions. Copy its `JWT_PRIVATE_KEY` and `JWKS` values into Convex environment settings; do not expose or paste them into source control. Replacing keys is a deliberate rotation, not a troubleshooting default.
+
+Consult the official [Convex Auth OAuth configuration](https://labs.convex.dev/auth/config/oauth) and [Next.js integration](https://labs.convex.dev/auth/authz/nextjs) if provider settings change.
+
+## Activate ingestion
+
+1. Configure the environment files/deployment values above.
+2. Obtain the trusted checkpoint with `python3 scripts/prepare-clap.py`.
+3. Configure a public tunnel hostname whose origin is `http://worker:8000`.
+4. Run the helper and start the worker/tunnel:
+
+```sh
+# From client/
+bun run library:configure
+bun run library:configure-analysis
+
+# From the repository root:
+./scripts/start-worker-and-tunnel.sh
+```
+
+`library:configure` shares the ingestion secret between Next and Convex. `library:configure-analysis` checks matching worker/API credentials, configures Convex's public worker connection, and appends the deployment callback URL to `worker/.env`. It does not provision a tunnel or create R2 credentials.
+
+Deploy the functions and start the client:
+
+```sh
+# From client/
+bun --bun node_modules/convex/bin/main.js dev --once
+bun run dev
+```
+
+Restart Next after changing its environment. Verify local and public `/health`, including embeddings, melody and enabled callback jobs. A tunnel connection alone does not prove DNS or origin reachability.
+
+## Existing catalog activation
+
+```sh
+# From client/, after worker/function deployment:
+bun run library:embeddings
+bun run library:embeddings --verify-only
+bun run library:melodies
+bun run library:melodies --verify-only
+```
+
+These backfills read existing R2 audio and update indexes without reuploading audio. Run them after bulk ingestion, since they share worker capacity.
+
+For local batch analysis instead:
+
+```sh
+analyzer/.venv/bin/python analyzer/scripts/analyze_fma_small.py --limit 200
+# Then, from client/:
+bun run library:import --skip-missing-attribution
+bun run library:verify --skip-missing-attribution
+```
+
+Local batch output defaults to `data/fma_small_analyzed`; the first fifty files are selected unless `--limit` changes it. Batch CLI embeddings are opt-in; null local vectors are not evidence of an active searchable deployment.

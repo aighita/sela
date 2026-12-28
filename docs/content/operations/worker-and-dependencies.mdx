@@ -1,0 +1,68 @@
+# Worker and dependencies
+
+The worker is a FastAPI service in `worker/app.py`. It imports the separately packaged analyzer; it is not a second independent DSP implementation.
+
+## Local package
+
+Use a virtual environment, not machine-wide pip:
+
+```sh
+# From the repository root; Python 3.11/3.12 is recommended for CLAP.
+python3 -m venv analyzer/.venv
+analyzer/.venv/bin/python -m pip install -e ./analyzer
+analyzer/.venv/bin/python -m sela --version
+analyzer/.venv/bin/python -m sela analyze path/to/sample.wav --output /tmp/sela-analysis.json
+```
+
+FFmpeg and FFprobe must be available. Core requirements are NumPy, SciPy, librosa 0.11.0, Numba, SoundFile and Pydantic. The worker adds FastAPI, Uvicorn, boto3 and the analyzer's CLAP extra.
+
+To enable local embeddings, install `-e './analyzer[clap]'` in the virtual environment and pass `--embedding-provider clap --clap-checkpoint path/to/clap.pt`. Do not substitute an incompatible model checkpoint.
+
+## Container operation
+
+```sh
+python3 scripts/prepare-clap.py
+./worker/start.sh
+curl http://localhost:8000/health
+```
+
+The start script builds and waits up to 600 seconds for worker health. Docker uses Python 3.12 with its own `/app/.venv`, FFmpeg/libsndfile and constrained CPU model dependencies. The worker runs as a non-root user with a read-only root filesystem, writable temporary storage and persisted model/job volumes.
+
+Compose binds port 8000 to host loopback. Defaults allocate two CPUs and 6 GiB memory. Run one Uvicorn process. Callback mode requires `MAX_CONCURRENT_ANALYSES=1`; this design is not safe to horizontally scale by duplicating the service.
+
+Preserve the `analysis-jobs` volume during rebuilds/restarts. It stores admitted jobs and undelivered results. The checkpoint mount is read-only; model/tokenizer caches persist separately.
+
+## HTTP endpoints
+
+| Endpoint | Behavior |
+| --- | --- |
+| `GET /health` | Public liveness and engine/job readiness; no R2 access check |
+| `POST /analyze` | Synchronous object download and full analysis; returns canonical analysis and waveform |
+| `POST /jobs` | Admit one durable callback job, return 202; duplicate identity is idempotent |
+| `GET /jobs/{id}` | Authenticated job state; 404 if unknown |
+| `POST /melody/analyze` | Catalog or monophonic query extraction without CLAP |
+| `POST /melody/match` | Bounded sequence alignment, at most 25 candidates |
+
+Synchronous analysis accepts `objectKey`, optional `filename` and optional `assetId`. When `WORKER_API_KEY` is set it requires `Authorization: Bearer ...`. Callback jobs always require a configured key, callback destination and ready embedding provider.
+
+Health exposes `embeddings`, `melody` and `jobs`. Engine readiness follows inference warmup. A healthy worker can still be busy or have invalid R2 credentials; health is not an end-to-end readiness guarantee.
+
+## Durable delivery and failure
+
+The worker validates callback destination against configured `ANALYSIS_CALLBACK_URL` and artifact-upload host against its R2 endpoint. Input content hashes are checked before analysis.
+
+A process lock and SQLite transaction prevent conflicting active jobs. Results persist before webhook delivery. Unacknowledged callbacks retry with exponential delays capped at 300 seconds; retry duration is not globally bounded. Completed jobs retain an idempotency tombstone, not their callback secret/payload.
+
+Capacity conflicts return busy/503 for synchronous work and conflict/409 for conflicting callback admission. Invalid media returns a clear failure; configured CLAP inference failure is not silently downgraded to feature-only results.
+
+Interactive queries and ingestion share capacity. Let bulk work finish before running backfills; there is no priority lane for user searches yet.
+
+## Tunnel
+
+```sh
+./scripts/start-worker-and-tunnel.sh
+```
+
+This starts the worker and cloudflared using the shared worker Docker network. Configure the published tunnel service as **`http://worker:8000`**. Inside the cloudflared container, localhost refers to cloudflared itself; the worker does not provide origin HTTPS on port 8000.
+
+Public clients use the HTTPS tunnel hostname. Convex must reach that public hostname, not your laptop's localhost. Hostname DNS resolution, tunnel connection and worker origin connectivity are separate diagnostic layers.

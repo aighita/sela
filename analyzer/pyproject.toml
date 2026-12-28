@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sela"
+description = "SameEnergyLoops local audio analysis engine"
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["version", "dependencies"]
+
+[project.optional-dependencies]
+# Published 1.1.6 still pins NumPy 1.23.5. This immutable upstream revision
+# contains the dependency fix and supports the Python 3.12 / NumPy 1.26 stack.
+clap = ["laion-clap @ https://github.com/LAION-AI/CLAP/archive/1fd4c37df5ffbfcfbad5415c170bc66cf94c9994.tar.gz", "numpy>=1.26,<2", "transformers>=4.51.3,<5"]
+
+[project.scripts]
+sela = "sela.__main__:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "sela.__version__"}
+dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["sela*"]
+namespaces = false

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="900" viewBox="0 0 720 900">
+  <rect width="720" height="900" fill="#e8eee7"/>
+  <circle cx="630" cy="110" r="230" fill="#dce6da"/>
+  <text x="62" y="92" font-family="Arial,sans-serif" font-size="18" letter-spacing="4" fill="#54705a">01 / PRODUCE</text>
+  <g transform="translate(104 202) rotate(-8 256 256)">
+    <rect x="-15" y="18" width="540" height="540" rx="44" fill="#b3c2af" opacity=".4"/>
+    <rect width="512" height="512" rx="38" fill="#253b2c"/>
+    <g fill="#587b60">
+      <rect x="34" y="34" width="98" height="98" rx="16"/><rect x="149" y="34" width="98" height="98" rx="16"/><rect x="264" y="34" width="98" height="98" rx="16"/><rect x="379" y="34" width="98" height="98" rx="16"/>
+      <rect x="34" y="149" width="98" height="98" rx="16"/><rect x="149" y="149" width="98" height="98" rx="16"/><rect x="264" y="149" width="98" height="98" rx="16"/><rect x="379" y="149" width="98" height="98" rx="16"/>
+      <rect x="34" y="264" width="98" height="98" rx="16"/><rect x="149" y="264" width="98" height="98" rx="16"/><rect x="264" y="264" width="98" height="98" rx="16"/><rect x="379" y="264" width="98" height="98" rx="16"/>
+      <rect x="34" y="379" width="98" height="98" rx="16"/><rect x="149" y="379" width="98" height="98" rx="16"/><rect x="264" y="379" width="98" height="98" rx="16"/><rect x="379" y="379" width="98" height="98" rx="16"/>
+    </g>
+    <g fill="#d7ef99"><rect x="149" y="34" width="98" height="98" rx="16"/><rect x="264" y="149" width="98" height="98" rx="16"/><rect x="34" y="264" width="98" height="98" rx="16"/><rect x="379" y="379" width="98" height="98" rx="16"/></g>
+  </g>
+  <text x="62" y="814" font-family="Arial,sans-serif" font-size="67" font-weight="700" letter-spacing="-3" fill="#253b2c">Make the next beat.</text>
+  <text x="64" y="850" font-family="Arial,sans-serif" font-size="18" fill="#54705a">ONE SOUND CAN START SOMETHING.</text>
+</svg>

@@ -1,0 +1,69 @@
+# Search, storage and ingestion
+
+## Responsibility split
+
+| System | Actual responsibility |
+| --- | --- |
+| Convex | Google-authenticated identities, ownership, file state, attribution, canonical analysis, vector/melody indexes and callback coordination |
+| Cloudflare R2 | Original audio and waveform JSON objects |
+| Python worker | Temporary download, source validation, DSP, CLAP inference, melody extraction/alignment and durable callback delivery |
+| Next.js | Browser UI and authenticated upload/query/playback APIs |
+| Typesense | Separate scaffold in the repository; not part of the current application search path |
+
+Key Convex tables are `audioFiles`, `analysis`, `audioEmbeddings`, `audioMelodies`, `analysisControl`, `analysisAttempts`, `profiles` and Convex Auth's tables. The R2 component maintains its own object metadata.
+
+## Public sample ingestion
+
+```text
+Reserve private file → signed R2 PUT → verify bytes and SHA-256
+→ status uploaded → trigger claims singleton slot → worker POST /jobs
+→ worker downloads/analyzes/uploads waveform
+→ POST Convex /analysis/callback → verify artifact and commit
+→ ready + public + indexes → trigger starts the next file
+```
+
+The upload client/server sends bytes to a URL authorized through Convex. The large original is not stored in a Convex database document or relayed as a Convex function argument.
+
+States are `reserved → uploaded → analyzing → ready`, with `failed` for rejected processing. Publication is automatic after successful analysis of a My Library submission; there is no separate post-analysis publish screen.
+
+`analysisControl` holds one active attempt. `analysisAttempts` records its immutable input identity and callback capability. Wrapped Convex helper triggers schedule the pump on verified upload and on completion/unpause. These are application mutation triggers, not universal database hooks: raw dashboard edits/imports do not execute them.
+
+The worker acknowledges one persisted job with 202 and keeps its payload/result in SQLite. An authenticated 30-second reconciliation loop handles uncertain dispatch responses. An ambiguous timeout never frees the slot; only acknowledged completion advances the state machine.
+
+See [worker operations](/operations/worker-and-dependencies) for recovery and single-worker constraints.
+
+## Existing analyzed FMA import
+
+`client/scripts/import-fma.mjs` imports existing `data/fma_small_analyzed` results and original `data/fma_small` audio. It validates checksums, waveform shape and attribution, uses Convex-authorized R2 upload URLs, finalizes metadata and verifies the import.
+
+`--skip-missing-attribution` explicitly excludes incomplete records; licenses are never inferred. The known first-200 batch excluded five missing-license tracks, but live corpus size is not asserted by this documentation.
+
+For additional raw FMA files, use `library:ingest`, not local pre-analysis:
+
+```sh
+# Run from client/
+bun run library:ingest --count 800 --dry-run
+bun run library:ingest --count 800 --wait
+```
+
+The first command checks local eligibility without remote writes/network requests. The second creates/reuses a fixed manifest at `data/fma-next-800.json`, selects new licensed entries and submits them to callback processing. Rerunning the same manifest resumes the batch; a distinct batch needs a distinct `--manifest` path. Having license metadata is not a commercial-rights approval.
+
+## Temporary search uploads
+
+Explore's `POST /api/sample-search` reserves an owner-bound query object under `queries/samples/`, uploads it privately, synchronously calls the worker and searches using the returned embedding. It never inserts a public sample analysis/index.
+
+Hum uses `queries/hum/`. Its melody mode submits an owner-bound Convex background job and returns 202; Workpool drives extraction/matching and a reactive query delivers provisional results. Recordings are cleaned after extraction/termination, with a scheduled 20-minute fallback. Hum's audio-embedding mode and Explore uploads remain synchronous and can report `cleanupPending`. All share Python worker capacity with ingestion; melody jobs back off on busy responses.
+
+## Retrieval and access
+
+Explore lists public ready files with native pagination and scroll-to-load behavior. Similar-sound discovery uses the entire compatible `audioEmbeddings.by_vector` index, not the newest page. Hydration checks current readiness and visibility again.
+
+### Saved-sound recommendations
+
+The default Explore feed waits for session and bookmark hydration. Signed-in members with saved sounds get recommendations from `search.recommended`: up to eight recent bookmarks seed separate, namespace-compatible vector searches (24 neighbors each). Neighbors are interleaved to retain different tastes, deduplicated, checked for public/ready visibility and filtered to exclude saved sounds. Up to 60 recommendations lead the feed, followed by the normal paginated library without duplicates. Similarity badges show the strongest retrieved cosine score against a seed, not a probability.
+
+Bookmarks currently live on the device, not in an account table. Recommendations refresh when bookmarks change; they are not a learned user model. Visitors, empty/obsolete saves, missing embeddings and recommendation failures fall back to the ordinary feed. Explicit selected-sample and uploaded-audio searches override personalization; the Saved tab still shows bookmarks themselves.
+
+The selected sample's namespace must match all search hits. Missing/incompatible vectors produce an explicit error rather than a metadata-only substitute. Legacy bounded candidate helpers remain in the codebase but are not the active similarity path.
+
+`/api/sample-audio?key=...` authorizes a ready public file or the current owner, obtains an expiring R2 URL and proxies original bytes. It supports single byte ranges and a download filename parameter. Credentials and signed upstream URLs are not exposed by the proxy response. Profile images instead use Convex file storage.

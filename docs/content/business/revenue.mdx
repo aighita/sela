@@ -1,0 +1,68 @@
+# Revenue and business model
+
+These are business hypotheses, not implemented plans or financial forecasts. Sela currently has no checkout, subscription entitlements, usage billing, creator payouts or paid API. The public-upload flow does not offer private cloud storage.
+
+## What users might pay for
+
+The strongest initial hypothesis is **saving a producer time finding useful sounds**, not selling access to a larger number of unknown-license tracks.
+
+Validate the task and willingness to pay before building billing. Ask users to bring a real project, observe successful discovery, then offer a clearly defined paid pilot. Record whether people actually commit rather than relying only on survey enthusiasm.
+
+## Candidate models
+
+| Model | Potential paid value | Required before selling |
+| --- | --- | --- |
+| Producer subscription | Private indexed libraries, synced collections, higher bounded analysis allowances, batch workflows | Private visibility controls, complete library pagination, storage lifecycle, quotas, billing/entitlements |
+| Metered analysis credits | Occasional batch indexing or additional processing beyond a free allowance | Durable usage ledger, retry-safe charging/refunds, limits and clear expiry/overage rules |
+| Creator/catalog pilot | Search over an explicitly licensed pack/catalog with branded discovery | Catalog permission, scoped access, attribution and measured quality |
+| Team/API service | Shared catalogs or retrieval integrated into another product | Tenant isolation, API credentials, metering, service limits and support commitments |
+| Marketplace commission | Creator-approved pack sales with a platform fee | Explicit sales rights, checkout, payouts, tax/refund handling, disputes and moderation |
+| Disclosed sponsorship/affiliate referral | Relevant creator/tool partnerships | Agreements, disclosure and separation from organic relevance ranking |
+
+Recommendation: validate one producer subscription or narrowly scoped catalog pilot first. Marketplace infrastructure and a DAW plugin are expensive follow-on bets, not MVP prerequisites. Broad display ads risk degrading a listening-first workflow and are not the suggested starting point.
+
+## A proposed packaging experiment
+
+Keep public browsing and an affordable, bounded trial of search available. Charge for a workflow that adds demonstrable value, rather than relabeling existing freely licensed recordings as proprietary inventory.
+
+For interviews or a small opt-in pilot, test a producer-plan hypothesis around **€9–15/month** with explicit storage and analysis allowances. This is a suggested test range, not a market benchmark, advertised price or validated willingness to pay. Private libraries and enforced allowances must exist before that offer can be delivered.
+
+Define exactly what counts as analysis usage, whether failed/retried jobs consume credits, what happens at the limit, how cancellation/export works, and how retention changes after downgrade. Do not promise unlimited inference on the current single-worker architecture.
+
+## Unit economics before pricing
+
+Measure both one-time ingestion and recurring search:
+
+```text
+Monthly gross subscription revenue = paying accounts × average price
+Contribution = revenue
+             − payment/refund costs
+             − attributable compute, storage, database and delivery costs
+             − creator shares and variable support costs
+Operating result also subtracts fixed hosting, engineering, legal and marketing costs.
+```
+
+Illustration only: 100 subscribers at €12/month produce €1,200 gross subscription revenue. That is not profit and says nothing about acquisition, churn, taxes or feasibility.
+
+Track CPU seconds per analysis/query, catalog storage growth, R2 operations, Convex function/database/vector usage, application-proxy bandwidth/hosting, retries and support. R2's [published pricing](https://developers.cloudflare.com/r2/pricing/) includes storage and operation charges; absence of direct R2 egress charges does not make the whole application delivery path free. Recheck live provider pricing rather than hard-coding an old free-tier assumption.
+
+The exhaustive melody scan grows with compatible catalog size. Increased subscriptions or storage without query-capacity planning can worsen the experience for everyone.
+
+## Rights are a commercial launch gate
+
+FMA is not a blanket royalty-free inventory. License presence is not a determination that every commercial hosting, redistribution, download or sampling use is allowed. Review each intended use, including attribution and restrictions, using the exact permissions and qualified advice where needed. The [Creative Commons FAQ](https://creativecommons.org/faq/) explains why licenses and intended uses must be considered together.
+
+Charging for software does not grant customers rights to the recordings. Do not promise commercial sample clearance from the current metadata. User upload confirmation likewise does not substitute for an explicit content license or resolve third-party rights.
+
+Before monetizing, also review model/checkpoint and software/build terms; define reporting/takedown, privacy/retention, billing cancellation/refunds and creator agreements. Do not train on private uploads or sell query data as an assumed revenue source.
+
+## Decision gates
+
+1. Demonstrate repeated useful discovery with a relevant, rights-cleared corpus.
+2. Measure return use, willingness to pay and processing cost.
+3. Choose one offer and implement its privacy, quota and entitlement requirements.
+4. Pilot with transparent limits and human support.
+5. Evaluate paid conversion, retention, refund rate and contribution margin.
+6. Expand only when quality, capacity, rights and economics support it.
+
+No revenue or growth projection is guaranteed by the current implementation.

@@ -1,0 +1,20 @@
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-${TUNNEL_TOKEN:?Set TUNNEL_TOKEN in cloudflare/.env}}
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+# Join the existing worker Compose network. Both services can then use Docker
+# DNS: the origin configured in Cloudflare must be http://worker:8000.
+networks:
+  default:
+    external: true
+    name: worker_default

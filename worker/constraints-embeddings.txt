@@ -1,0 +1,5 @@
+# Matched CPU releases; keep both Docker pip transactions on the same stack.
+torch==2.11.0
+torchaudio==2.11.0
+torchvision==0.26.0
+numpy==1.26.4

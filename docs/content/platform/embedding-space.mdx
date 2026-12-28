@@ -1,0 +1,32 @@
+# 2D / 3D embedding space
+
+`/embeddings` displays a PCA projection of the real public audio embedding index. The light-themed viewer uses Three.js, React Three Fiber and Drei; the home Explore grid remains unchanged.
+
+## Input and projection
+
+The public `search.embeddingPage` query paginates `audioEmbeddings` in bounded pages. It checks the linked file is public/ready and verifies the canonical embedding namespace before returning its vector and minimal display metadata. Private, failed, missing-analysis and stale-namespace rows are excluded. It loads all pages, not only the newest Explore page or a silent 256-item cap.
+
+Different model/checkpoint/preprocessing namespaces are selectable as separate spaces; incompatible vectors are never projected together. Samples without an indexed embedding are absent until analysis/backfill completes.
+
+Projection runs in a browser Web Worker, not in the analyzer or on the main UI thread. Centered PCA uses deterministic power iteration with orthogonal deflation to approximate the leading three components, stable ID ordering and a fixed sign convention. One common display scale preserves projected axis proportions. The viewer reports the fraction of variance shown.
+
+The scene is visible during pagination. A small early fit provides preview axes, incoming points appear progressively with a staggered entrance, and the loading count stays in a corner. New pages are projected onto the preview basis instead of repeatedly cancelling work. After loading finishes, PCA is fitted to the full namespace; only then is explained variance displayed. Existing dots and camera controls remain visible while the final fit runs. Reduced-motion preferences disable the dot entrance animation.
+
+2D uses PC1/PC2 with an orthographic camera; 3D adds PC3 with a perspective camera. Switching modes does not rerun analysis or compare raw vector components as screen coordinates.
+
+## Interaction
+
+- 2D: drag to pan, scroll/pinch to zoom.
+- 3D: drag to orbit, right-drag to pan, scroll/pinch to zoom; a component-axis gizmo helps orient the scene.
+- Hover for a name; select a dot or use the keyboard-accessible HeroUI sample selector to inspect/play/download its original recording.
+- Reset view restores the camera. Category colors describe catalog metadata, not automatically discovered cluster labels.
+
+Rendering uses instanced spheres and demand-driven frames rather than a perpetual animation loop. The scene loads client-side, with loading/error and unavailable-WebGL states. The shared AppShell remains in the main layout.
+
+## Interpretation and limits
+
+PCA is lossy: nearby dots are not guaranteed full-space nearest neighbors, and a low percentage of explained variance means important structure is not visible. Axes are principal components, not BPM, key or instrument labels. Use normal embedding similarity search for full-space ranking.
+
+Positions are not persisted and can change when the corpus changes. Identical vectors can overlap; no random jitter fabricates differences. This is a small-corpus exploratory view, not a stable navigable atlas or UMAP pipeline. Large catalogs will need a precomputed/versioned projection and a more scalable loading strategy.
+
+After installing the client dependencies and deploying the latest Convex functions, visit `/embeddings`. No new worker endpoint, R2 artifact or database schema migration is required. Existing audio must already have compatible indexed embeddings.

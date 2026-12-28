@@ -1,0 +1,59 @@
+# Sela
+
+Sela is an audio-discovery app for producers, beatmakers, sound designers and curious listeners. Start with a recording, explore related sounds, or hum a melody to search for candidate passages.
+
+This documentation describes the repository implementation reviewed on **16 October 2026**, not the original design proposal. Implemented code, deployed configuration and measured product quality are different things. Corpus totals, deployment health and retrieval accuracy must be verified against the running app.
+
+## What exists today
+
+| Area | Implemented behavior |
+| --- | --- |
+| Explore | Scrollable card grid backed by public, ready Convex samples; original-audio playback, download, device-local saves and similar-sound discovery |
+| Search by audio | Normalized 512-dimensional CLAP embeddings and Convex vector search |
+| Search by humming | Separate pYIN/harmonic-chroma sequence alignment with transposition, timing tolerance and passage timestamps |
+| Embedding space | Dedicated `/embeddings` route with 2D/3D PCA of real public audio vectors, using Three.js, React Three Fiber and Drei |
+| My Library | Your samples / Saved sounds tabs, public sample submission, inline processing status and owner-authorized deletion |
+| Account | Google sign-in; one view/edit card for name/avatar, with a Google password-management link |
+| Analyzer | Installable Python package `sela==0.1.0`, local CLI, batch script and HTTP worker |
+| Ingestion | Verified R2 upload followed by Convex trigger-driven, single-job analysis and a completion webhook |
+| Storage | R2 for audio/waveform objects; Convex for application state, canonical analysis and search indexes |
+
+The interface is light themed, uses HeroUI, Tailwind and Lucide icons, and animates state changes with Motion. Cards flip to playback controls and a live waveform.
+
+## System boundaries
+
+```text
+Browser → Next.js client/API → Convex: identity, ownership, state and indexes
+                              R2: original audio and waveform objects
+                              Python worker: analysis and melody alignment
+
+Public upload → verified R2 bytes → Convex trigger → worker /jobs
+              → Convex /analysis/callback → ready + searchable
+```
+
+Convex coordinates application state; the worker does not poll for arbitrary pending files. The current production search path does not use Typesense. The repository's `typesense/` project is not wired into the app.
+
+## Three distinct user flows
+
+1. **Explore upload:** a private, temporary query. Analyze it, retrieve similar public samples, then delete the query object. It is not published.
+2. **My Library upload:** an explicit public-sharing submission. It enters Explore only after successful asynchronous analysis.
+3. **Hum:** a private microphone query. “Hum a melody” uses melody alignment; “Match a sound” uses CLAP sonic similarity. Neither publishes the recording.
+
+Bookmarks are stored on the current device, not synchronized to the account. My Library is not yet a private cloud sample locker.
+
+## What is not shipped
+
+There is no payment system, creator marketplace, DAW plugin, text-to-audio search, learned hum-recognition model, BPM/key coordinate map or UMAP projection. The PCA viewer is a separate route, not a replacement for Explore. A trained model's benchmark result must not be presented as Sela's measured quality.
+
+FMA is a seed corpus of track excerpts, not a uniformly royalty-free loop pack. A completed import or nonempty license field does not establish commercial reuse rights.
+
+## Reading guide
+
+- [Analysis](/analysis/input-and-preprocessing): decoding, musical features, embeddings and output contracts.
+- [Platform](/platform/search-storage-and-ingestion): publication, storage and retrieval.
+- [Hum search](/platform/melody-search): the dedicated melody baseline and limitations.
+- [Embedding space](/platform/embedding-space): 2D/3D projection, controls and limitations.
+- [Setup](/operations/setup-and-configuration): environment boundaries and activation.
+- [Operations](/operations/worker-and-dependencies): worker API, recovery and verification.
+- [Future improvements](/roadmap/future-analysis): prioritized work that is not yet implemented.
+- [Promotion](/business/promotion) and [revenue](/business/revenue): proposed experiments, not existing product capabilities.
